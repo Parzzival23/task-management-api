@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # --- THE DATABASE CONTAINER ---
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: amigoscode
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: task_db
+    ports:
+      - "5232:5432" # Maps your local machine's 5232 to the container's standard 5432
+    networks:
+      - task-network
+
+  # --- THE SPRING BOOT CONTAINER ---
+  api:
+    build: .
+    container_name: springboot_api
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres # Tells Docker to start the database before starting the API
+    environment:
+      # Notice how the URL uses 'postgres' instead of 'localhost'.
+      # Inside the Docker network, containers talk to each other using their service names!
+      - DB_URL=jdbc:postgresql://postgres:5432/task_db
+      - DB_USERNAME=amigoscode
+      - DB_PASSWORD=password
+    networks:
+      - task-network
+
+networks:
+  task-network:
+    driver: bridge
